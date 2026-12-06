@@ -256,6 +256,7 @@ body.light .tiles { filter: grayscale(.45) brightness(1.04) contrast(.94); }
 .v-reply { font-size: 25px; line-height: 1.35; color: var(--text); }
 .v-reply:empty, .v-text:empty { display: none; }
 .v-hint { font-size: 16px; color: var(--dim); }
+.field.plain { padding-left: 20px; font-size: 20px; min-width: 0; flex: 1; }
 .note { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.4; }
 .v-status { font-size: 17px; color: var(--muted); }
 .v-status.ok { color: #2fb36b; }

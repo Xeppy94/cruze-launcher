@@ -51,7 +51,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           UPDATE_TOKEN: ${{ secrets.UPDATE_TOKEN }}
         run: >
-          gradle --no-daemon assembleRelease
+          gradle --no-daemon testReleaseUnitTest assembleRelease
           -PversionCode=${{ github.run_number }}
           -PupdateRepo=${{ github.repository }}
           -PnativeHash=${{ steps.hash.outputs.native }}

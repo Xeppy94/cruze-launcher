@@ -418,7 +418,9 @@
 
   function renderVoiceSettings() {
     const st = hu.json('getAssistantSettings') || {};
-    $('v-key-status').textContent = st.hasApiKey ? '✓ Kulcs elmentve' : 'Nincs kulcs megadva';
+    $('v-key-status').textContent = st.hasApiKey ? '✓ Kulcs elmentve – a Claude is be van kapcsolva' : 'Nincs kulcs: alap mód (ingyenes)';
+    $('v-home').value = st.home || '';
+    $('v-work').value = st.work || '';
     $('v-key-status').classList.toggle('ok', !!st.hasApiKey);
     $('v-wake').checked = !!st.wakeWord;
     $('v-key').value = '';
@@ -431,6 +433,10 @@
     hu.call('setApiKey', k); renderVoiceSettings(); toast('Kulcs elmentve');
   });
   $('v-key-clear').addEventListener('click', () => { hu.call('setApiKey', ''); renderVoiceSettings(); });
+  $('v-places-save').addEventListener('click', () => {
+    hu.call('setPlace', 'home', $('v-home').value); hu.call('setPlace', 'work', $('v-work').value);
+    toast('Címek elmentve');
+  });
   $('v-wake').addEventListener('change', (e) => hu.call('setWakeWord', e.target.checked));
 
   // --- Gombok -----------------------------------------------------------------------
@@ -443,8 +449,6 @@
     },
     search() { openSheet('sheet-search'); },
     voice() {
-      const st = hu.json('getAssistantSettings') || {};
-      if (!st.hasApiKey) { openVoiceSettings(); toast('Előbb add meg a Claude API-kulcsot'); return; }
       if (!$('voice').hidden && $('voice').dataset.state !== 'error') { hu.call('stopVoice'); return; }
       hu.call('startVoice');
     },

@@ -160,7 +160,8 @@
     installUpdate: () => toastSim('Frissítés telepítése'),
     getLastLocation: () => JSON.stringify(lastLoc || step()),
     // Hangasszisztens-szimuláció: a kulcs csak a memóriában "él"
-    getAssistantSettings: () => JSON.stringify({ hasApiKey: !!simKey, wakeWord: simWake, recognizer: true, state: 'idle' }),
+    getAssistantSettings: () => JSON.stringify({ hasApiKey: !!simKey, wakeWord: simWake, recognizer: true, state: 'idle', home: simPlaces.home || '', work: simPlaces.work || '' }),
+    setPlace: (n, a) => { simPlaces[n] = a; },
     setApiKey: (k) => { simKey = k; },
     setWakeWord: (on) => { simWake = on; },
     startVoice: () => {
@@ -178,7 +179,7 @@
     volume: (dir) => toastSim(dir === 'up' ? 'Hangosítás' : dir === 'down' ? 'Halkítás' : 'Némítás'),
   };
 
-  let simKey = '', simWake = false, voiceT = [];
+  let simKey = '', simWake = false, voiceT = [], simPlaces = {};
   function clearVoice() { voiceT.forEach(clearTimeout); voiceT = []; }
 
   function toastSim(msg) {

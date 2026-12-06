@@ -227,7 +227,15 @@
     <div class="sheet-body">
       <div class="grabber"></div>
       <h2>Hangasszisztens</h2>
-      <p class="note">A Claude API-kulcsot csak ezen a fejegységen tároljuk, a felület sem látja. Kulcsot a console.anthropic.com oldalon kapsz (API Keys).</p>
+      <p class="note"><b>Alap mód (ingyenes):</b> navigáció, zene, hangerő, appok, időjárás, idő, sebességkorlát – kulcs nélkül is működik. Mondd: „mit tudsz?”</p>
+      <h3>Kedvenc helyek a „vigyél haza” parancshoz</h3>
+      <div class="row">
+        <input id="v-home" class="field plain" type="text" placeholder="Otthon címe" autocomplete="off">
+        <input id="v-work" class="field plain" type="text" placeholder="Munkahely címe" autocomplete="off">
+      </div>
+      <button class="btn" id="v-places-save">Címek mentése</button>
+      <h3>Claude (opcionális, fizetős): bármit kérdezhetsz</h3>
+      <p class="note">A kulcsot csak ezen a fejegységen tároljuk, a felület sem látja. Kulcs: console.anthropic.com → API Keys.</p>
       <div class="field-wrap">
         <svg><use href="#i-settings"/></svg>
         <input id="v-key" class="field" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">

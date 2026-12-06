@@ -195,6 +195,10 @@ class HeadUnitBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun setSpeedLimit(limit: Int, road: String) = activity.voice.setRoadInfo(limit, road)
 
+    /** Otthon ("home") vagy munkahely ("work") címe a "vigyél haza" típusú parancsokhoz. */
+    @JavascriptInterface
+    fun setPlace(name: String, address: String) = activity.voice.setPlace(name, address)
+
     @JavascriptInterface
     fun setWakeWord(enabled: Boolean) { activity.voice.wakeWordEnabled = enabled }
 

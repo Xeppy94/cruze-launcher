@@ -77,4 +77,6 @@ dependencies {
     implementation("androidx.media:media:1.7.0")
     // Claude API (hangasszisztens)
     implementation("com.anthropic:anthropic-java:3.8.0")
+
+    testImplementation("junit:junit:4.13.2")
 }

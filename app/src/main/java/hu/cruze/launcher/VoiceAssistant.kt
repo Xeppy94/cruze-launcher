@@ -66,6 +66,8 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
 
     fun settings(): JSONObject = JSONObject()
         .put("hasApiKey", hasApiKey())
+        .put("home", place("home"))
+        .put("work", place("work"))
         .put("wakeWord", wakeWordEnabled)
         .put("recognizer", SpeechRecognizer.isRecognitionAvailable(activity))
         .put("state", state)
@@ -107,11 +109,6 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
     /** Gomb, kormánygomb vagy ébresztőszó indítja. Fő szálon hívd. */
     fun start() {
         if (state == "thinking") return
-        if (!hasApiKey()) {
-            setState("error", JSONObject().put("error", "nokey"))
-            speak("Előbb add meg a Claude API-kulcsot a beállításokban.")
-            return
-        }
         if (!activity.hasMicPermission()) {
             activity.requestMicPermission()
             return
@@ -175,7 +172,7 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
     /** Ébresztőszó-figyelés: rövid felismerési körök egymás után, amíg nem hallja a "Cruze"-t. */
     private fun startWakeLoop() {
         if (!wakeWordEnabled || !resumed || state != "idle" || wakeListening) return
-        if (!hasApiKey() || !activity.hasMicPermission()) return
+        if (!activity.hasMicPermission()) return
         val r = ensureRecognizer() ?: return
         wakeListening = true
         r.setRecognitionListener(object : SimpleListener() {
@@ -208,18 +205,27 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
     @Volatile private var roadName = ""
     fun setRoadInfo(limit: Int, road: String) { speedLimit = limit; roadName = road }
 
-    // --- Claude -----------------------------------------------------------------------
+    // --- Kérés feldolgozása: előbb helyben (ingyen), csak a többi megy a Claude-hoz -----------
 
     private fun handle(text: String) {
+        val local = LocalCommands.parse(text)
+        if (local == LocalCommands.Intent.Cancel) { stop(); return }
         setState("thinking", JSONObject().put("text", text))
-        val ctx = contextLine()
+        val ctx = if (local == null) contextLine() else ""
         worker.execute {
             val reply = try {
-                val a = agent ?: ClaudeAgent(prefs.getString(KEY_API, "")!!, ClaudeAgent.DEFAULT_MODEL, this)
-                    .also { agent = it }
-                a.ask(text, ctx)
+                when {
+                    local != null -> runLocal(local)
+                    hasApiKey() -> {
+                        val a = agent ?: ClaudeAgent(prefs.getString(KEY_API, "")!!, ClaudeAgent.DEFAULT_MODEL, this)
+                            .also { agent = it }
+                        a.ask(text, ctx)
+                    }
+                    else -> "Ezt alap módban nem értem. Mondd például: navigálj Győrbe, játssz Queent, " +
+                        "vagy halkíts. A mit tudsz kérdésre elmondom, mit értek."
+                }
             } catch (e: Exception) {
-                Log.w(MainActivity.TAG, "Claude hiba", e)
+                Log.w(MainActivity.TAG, "Asszisztens hiba", e)
                 val msg = e.message.orEmpty()
                 when {
                     "401" in msg || "authentication" in msg.lowercase() -> "Az API-kulcs nem érvényes. Ellenőrizd a beállításokban."
@@ -234,6 +240,71 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
         }
     }
 
+    /** Az alap mód parancsainak végrehajtása; a visszaadott mondatot felolvassuk. Háttérszálon fut. */
+    private fun runLocal(i: LocalCommands.Intent): String = when (i) {
+        is LocalCommands.Intent.Navigate -> {
+            val r = navigate(i.destination)
+            if (r.startsWith("Nincs")) r else "Indítom a navigációt: ${i.destination}."
+        }
+        is LocalCommands.Intent.NavigatePlace -> {
+            val addr = place(i.place)
+            val label = if (i.place == "home") "haza" else "a munkahelyre"
+            if (addr.isBlank()) "Még nincs megadva ${if (i.place == "home") "az otthoni" else "a munkahelyi"} cím. " +
+                "Az Asszisztens beállításainál tudod megadni."
+            else { navigate(addr); "Indítom a navigációt $label." }
+        }
+        is LocalCommands.Intent.PlayMusic -> {
+            if (bridge.playFromSearch(i.query, "")) "Lejátszom: ${i.query}." else "A YouTube Music nincs telepítve."
+        }
+        is LocalCommands.Intent.Media -> {
+            activity.media.control(i.action)
+            when (i.action) { "next" -> "Következő."; "prev" -> "Előző."; "pause" -> "Megállítottam."; else -> "Indítom." }
+        }
+        is LocalCommands.Intent.Volume -> {
+            setVolume(i.direction, i.steps)
+            when (i.direction) { "up" -> "Hangosabban."; "down" -> "Halkabban."; else -> "Némítva." }
+        }
+        is LocalCommands.Intent.OpenApp -> {
+            val r = openApp(i.name)
+            if (r.startsWith("Megnyitva")) "Megnyitom." else "Nem találok ilyen alkalmazást: ${i.name}."
+        }
+        LocalCommands.Intent.Weather -> weatherSentence()
+        LocalCommands.Intent.Time -> {
+            val c = java.util.Calendar.getInstance()
+            val day = SimpleDateFormat("MMMM d., EEEE", Locale("hu", "HU")).format(c.time)
+            "${c.get(java.util.Calendar.HOUR_OF_DAY)} óra ${c.get(java.util.Calendar.MINUTE)} perc van, $day."
+        }
+        LocalCommands.Intent.SpeedLimit ->
+            if (speedLimit > 0) "Itt ${speedLimit} kilométer per óra a megengedett sebesség" +
+                (if (roadName.isNotBlank()) ", ez a $roadName." else ".")
+            else "Ezen az úton nem ismerem a sebességkorlátot."
+        LocalCommands.Intent.Help -> LocalCommands.HELP
+        LocalCommands.Intent.Cancel -> ""
+    }
+
+    private fun weatherSentence(): String {
+        val j = JSONObject(weather())
+        val cur = j.optJSONObject("current") ?: return "Most nem tudom lekérni az időjárást."
+        val daily = j.optJSONObject("daily")
+        val temp = Math.round(cur.optDouble("temperature_2m"))
+        val desc = LocalCommands.wmo(cur.optInt("weather_code"))
+        val sb = StringBuilder("Most $temp fok van")
+        if (desc.isNotBlank()) sb.append(", ").append(desc)
+        if (daily != null) {
+            val max = daily.optJSONArray("temperature_2m_max")?.optDouble(0)
+            val min = daily.optJSONArray("temperature_2m_min")?.optDouble(0)
+            val rain = daily.optJSONArray("precipitation_probability_max")?.optInt(0) ?: 0
+            if (max != null && !max.isNaN()) sb.append(". Ma ${Math.round(min ?: max)} és ${Math.round(max)} fok között")
+            if (rain >= 30) sb.append(", az eső esélye $rain százalék")
+        }
+        return sb.append('.').toString()
+    }
+
+    // --- Otthon / munkahely címe -------------------------------------------------------------
+
+    fun place(name: String): String = prefs.getString("place_$name", "") ?: ""
+    fun setPlace(name: String, address: String) = prefs.edit().putString("place_$name", address.trim()).apply()
+
     private fun contextLine(): String {
         val now = SimpleDateFormat("yyyy-MM-dd EEEE HH:mm", Locale("hu", "HU")).format(Date())
         val loc = activity.location.last()
@@ -244,7 +315,11 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
             if (roadName.isNotBlank()) append(", út: $roadName")
             if (speedLimit > 0) append(", sebességkorlát: $speedLimit km/h")
         }
-        return "[Állapot] $now, $pos$roadInfo$music"
+        val places = buildString {
+            if (place("home").isNotBlank()) append(", otthon címe: ${place("home")}")
+            if (place("work").isNotBlank()) append(", munkahely címe: ${place("work")}")
+        }
+        return "[Állapot] $now, $pos$roadInfo$music$places"
     }
 
     // --- Felolvasás ----------------------------------------------------------------

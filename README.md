@@ -50,7 +50,14 @@ A műszerfal jobb felső sarkában az aktuális út megengedett sebessége, alat
 - Az asszisztens is tudja az aktuális korlátot és az út nevét („mennyivel mehetek itt?”).
 - Az OSM-adat nem mindig pontos vagy friss: a kitett KRESZ-tábla az irányadó.
 
-## Hangasszisztens (Claude)
+## Hangasszisztens
+
+**Alap mód (ingyenes, kulcs nélkül):** a gyakori magyar parancsokat helyben ismeri fel (`LocalCommands.kt`, tesztek: `LocalCommandsTest.kt`):
+„navigálj Győrbe”, „vigyél haza / munkába”, „játssz Metallicát”, „következő”, „szünet”, „halkíts (nagyon)”, „nyisd meg a rádiót”,
+„milyen idő van?”, „hány óra van?”, „mennyivel mehetek?”, „mit tudsz?”, „mégse”. Az otthoni és a munkahelyi címet az Asszisztens panelen lehet megadni.
+Ha van Claude API-kulcs, a fel nem ismert kérdések a Claude-hoz mennek; ha nincs, az asszisztens elmondja, mit ért.
+
+### Claude (opcionális)
 
 Mikrofon gomb az alsó sávon, a kormány hang-/keresőgombja, vagy (kísérleti, alapból kikapcsolva) a „Hé Cruze” ébresztőszó.
 Folyamat: Android beszédfelismerő (hu-HU) → Claude (`claude-opus-5-5`, alacsony effort) eszközökkel → magyar felolvasás (TTS), a zene közben lehalkul.
