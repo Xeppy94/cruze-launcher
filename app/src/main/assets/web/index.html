@@ -83,6 +83,10 @@
           <div><span class="mini-l">Max</span><span class="mini-v"><span id="max-speed">0</span> km/h</span></div>
         </div>
       </div>
+      <button id="limit-sign" class="limit-sign" hidden aria-label="Sebességkorlát (koppintás: hang be/ki)">
+        <span id="limit-num">50</span>
+      </button>
+      <div id="limit-road" class="limit-road"></div>
       <svg class="road" viewBox="0 0 460 330" aria-hidden="true">
         <g mask="url(#roadMask)">
           <polygon class="road-surface" points="20,330 205,0 255,0 440,330"/>
@@ -246,5 +250,6 @@
 
   <script src="bridge.js"></script>
   <script src="app.js"></script>
+  <script src="speedlimit.js"></script>
 </body>
 </html>

@@ -40,6 +40,16 @@ az órára koppintva kézzel is váltható: automatikus → világos → sötét
 A térképcsempék az OpenStreetMap ingyenes szerveréről jönnek; ez személyes, kis forgalmú
 használatra rendben van, a jelölést („© OpenStreetMap-közreműködők”) ne vedd le.
 
+## Sebességkorlát-tábla
+
+A műszerfal jobb felső sarkában az aktuális út megengedett sebessége, alatta az út neve (`speedlimit.js`).
+- Forrás: OpenStreetMap, nyilvános Overpass-szerverek (nincs kulcs). Kb. 500 m-es környéket tölt le, és csak 300 m után kér újat; több szervert próbál sorban, hiba esetén egyre ritkábban.
+- Illesztés: a legközelebbi útszakasz, a haladási irányt is figyelembe véve; kereszteződésben csak 2 egyező jel után vált.
+- Ha az útnak nincs `maxspeed` címkéje: autópálya 130, autóút 110, lakó-pihenő 20, lakóút 50 (szaggatott keret = becsült). Egyébként nem mutat semmit.
+- Túllépés (+5%, legalább +3 km/h, 2 mp-ig): a sebesség és a tábla pirosra vált, és dupla sípszó szól (legfeljebb 30 mp-enként). A táblára koppintva a hang némítható.
+- Az asszisztens is tudja az aktuális korlátot és az út nevét („mennyivel mehetek itt?”).
+- Az OSM-adat nem mindig pontos vagy friss: a kitett KRESZ-tábla az irányadó.
+
 ## Hangasszisztens (Claude)
 
 Mikrofon gomb az alsó sávon, a kormány hang-/keresőgombja, vagy (kísérleti, alapból kikapcsolva) a „Hé Cruze” ébresztőszó.

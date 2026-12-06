@@ -203,6 +203,11 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
     private fun best(b: Bundle): String? =
         b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
 
+    // Az aktuális út (a felület tölti ki az OSM-adatokból).
+    @Volatile private var speedLimit = 0
+    @Volatile private var roadName = ""
+    fun setRoadInfo(limit: Int, road: String) { speedLimit = limit; roadName = road }
+
     // --- Claude -----------------------------------------------------------------------
 
     private fun handle(text: String) {
@@ -235,7 +240,11 @@ class VoiceAssistant(private val activity: MainActivity) : CarActions {
         val pos = if (loc != null) "helyzet ${"%.4f".format(Locale.US, loc.optDouble("lat"))},${"%.4f".format(Locale.US, loc.optDouble("lon"))}, sebesség ${loc.optInt("speedKmh")} km/h" else "helyzet ismeretlen"
         val np = activity.media.current()
         val music = if (np.optBoolean("active")) ", most szól: ${np.optString("artist")} – ${np.optString("title")}" else ""
-        return "[Állapot] $now, $pos$music"
+        val roadInfo = buildString {
+            if (roadName.isNotBlank()) append(", út: $roadName")
+            if (speedLimit > 0) append(", sebességkorlát: $speedLimit km/h")
+        }
+        return "[Állapot] $now, $pos$roadInfo$music"
     }
 
     // --- Felolvasás ----------------------------------------------------------------

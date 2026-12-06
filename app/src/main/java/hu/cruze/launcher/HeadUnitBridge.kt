@@ -191,6 +191,10 @@ class HeadUnitBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun setApiKey(key: String) = activity.voice.setApiKey(key)
 
+    /** A felület (OSM-ből) jelenti az aktuális út sebességkorlátját; az asszisztens is tudja. 0 = ismeretlen. */
+    @JavascriptInterface
+    fun setSpeedLimit(limit: Int, road: String) = activity.voice.setRoadInfo(limit, road)
+
     @JavascriptInterface
     fun setWakeWord(enabled: Boolean) { activity.voice.wakeWordEnabled = enabled }
 

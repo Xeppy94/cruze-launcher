@@ -24,6 +24,7 @@
     toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
   }
   window.addEventListener('hu-sim', (e) => toast(e.detail));
+  window.addEventListener('hu-toast', (e) => toast(e.detail));
 
   const store = {
     get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -178,7 +179,6 @@
     const v = Math.round(state.speed);
 
     $('speed').textContent = v;
-    $('speed').classList.toggle('over', state.speed > 130);
     if (v > maxSpeed) { maxSpeed = v; $('max-speed').textContent = v; }
     $('heading').textContent = (loc.bearing != null && state.speed > 3) ? DIRS[Math.round(loc.bearing / 45) % 8] : '—';
     $('gps-text').textContent = loc.provider === 'gps' ? 'GPS' : 'Hálózat';
