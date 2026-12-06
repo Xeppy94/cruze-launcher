@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Saját gépi dolgok, nem a tárolóba valók
+platform-tools/
+felderites_*/
+*.p12
+*.jks
+*.keystore

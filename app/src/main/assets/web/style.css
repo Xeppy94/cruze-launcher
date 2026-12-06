@@ -1,0 +1,260 @@
+/*
+ * Fejegység: 768x1024, álló. Tesla-szerű, lapos, minimalista felület:
+ * fent autópanel, középen térkép lebegő kártyákkal, alul ikonsor.
+ * Nappal világos, este sötét téma (body.light / alapból sötét).
+ */
+:root {
+  --bg: #000;
+  --panel: #18181a;
+  --panel-2: #242427;
+  --panel-3: #303034;
+  --line: rgba(255, 255, 255, .07);
+  --text: #f4f4f5;
+  --muted: #8d8d93;
+  --dim: #5c5c62;
+  --accent: #3e6ae1;
+  --accent-text: #fff;
+  --gold: #d9a93a;
+  --ok: #3ddc84;
+  --danger: #ff4d42;
+  --road: #121214;
+  --road-edge: #3a3a3f;
+  --lane: #77777e;
+  --car-edge: #a7a9ad;
+  --car-mid: #f2f3f4;
+  --car-glass: #1d2026;
+  --car-roof: #d9dbde;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: dark;
+}
+body.light {
+  --bg: #e7e8ea;
+  --panel: #ffffff;
+  --panel-2: #f1f1f3;
+  --panel-3: #e4e4e7;
+  --line: rgba(0, 0, 0, .07);
+  --text: #171a20;
+  --muted: #5c5e62;
+  --dim: #8e9095;
+  --road: #d4d5d8;
+  --road-edge: #b5b6ba;
+  --lane: #f7f7f8;
+  --car-edge: #8f9297;
+  --car-mid: #ffffff;
+  --car-glass: #2a2e36;
+  --car-roof: #e9eaec;
+  --shadow: 0 8px 26px rgba(0, 0, 0, .14);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body {
+  font-family: "Google Sans", Roboto, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-font-smoothing: antialiased;
+  transition: background .6s, color .6s;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+svg.solid { fill: currentColor; stroke: none; }
+
+#home {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 56px 320px 1fr 100px;
+}
+
+/* --- Állapotsor --------------------------------------------------------------- */
+.statusbar { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+.bowtie { width: 64px; height: auto; stroke: none; display: block; }
+.sb-right { display: flex; align-items: center; gap: 22px; font-size: 17px; color: var(--muted); }
+.sb-item { display: flex; align-items: center; gap: 8px; }
+.sb-ic { width: 22px; height: 22px; }
+.sb-item.time { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+#gps-status.ok .dot { background: var(--ok); }
+
+.sb-update { height: 34px; padding: 0 16px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 500; }
+.sb-update[hidden] { display: none; }
+
+/* --- Autópanel ------------------------------------------------------------------- */
+.carpanel { position: relative; display: grid; grid-template-columns: 250px 1fr; align-items: start; padding: 6px 24px 0; overflow: hidden; }
+.speed-block { padding-top: 22px; }
+.speed-num { font-size: 120px; font-weight: 500; line-height: .9; letter-spacing: -4px; font-variant-numeric: tabular-nums; }
+.speed-unit { font-size: 20px; color: var(--muted); margin-top: 8px; }
+.mini { margin-top: 34px; display: grid; gap: 14px; }
+.mini > div { display: flex; align-items: baseline; gap: 12px; }
+.mini-l { font-size: 14px; color: var(--dim); width: 52px; }
+.mini-v { font-size: 22px; font-variant-numeric: tabular-nums; }
+.speed-num.over { color: var(--danger); }
+
+.road { width: 100%; height: 100%; display: block; }
+.road-surface { fill: var(--road); transition: fill .6s; }
+.road-edge { stroke: var(--road-edge); stroke-width: 3; }
+.lane { stroke: var(--lane); stroke-width: 4; stroke-dasharray: 26 34; stroke-linecap: butt; animation: lanes 1s linear infinite; animation-play-state: paused; }
+.lane.moving { animation-play-state: running; }
+@keyframes lanes { to { stroke-dashoffset: 60; } }
+.car-shadow { fill: rgba(0, 0, 0, .35); filter: blur(6px); }
+body.light .car-shadow { fill: rgba(0, 0, 0, .18); }
+.car-glass { fill: var(--car-glass); }
+.car-roof { fill: var(--car-roof); }
+.taillight { fill: #e0241b; }
+.headlight { fill: #fffbe6; }
+
+/* --- Térkép ------------------------------------------------------------------------- */
+.mapwrap { position: relative; margin: 0 12px; border-radius: 22px; overflow: hidden; background: var(--panel-2); }
+.map { position: absolute; inset: 0; overflow: hidden; }
+.tiles { position: absolute; left: 0; top: 0; will-change: transform; transition: transform 1s linear; }
+.tiles img { position: absolute; width: 256px; height: 256px; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+/* Éjjel: invertált, kékesszürke térkép; nappal: visszafogott színek */
+.tiles { filter: invert(1) hue-rotate(180deg) grayscale(.55) brightness(.82) contrast(.92); }
+body.light .tiles { filter: grayscale(.45) brightness(1.04) contrast(.94); }
+.car-marker {
+  position: absolute; left: 0; top: 0; width: 46px; height: 46px; pointer-events: none;
+  border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center;
+  box-shadow: 0 0 0 6px rgba(62, 106, 225, .25), 0 4px 12px rgba(0,0,0,.35);
+  transition: transform 1s linear;
+}
+.car-marker svg { width: 24px; height: 24px; }
+.nav-search {
+  position: absolute; left: 16px; top: 16px; height: 60px; padding: 0 26px 0 20px; border-radius: 14px;
+  display: flex; align-items: center; gap: 12px; background: var(--panel); color: var(--muted);
+  font-size: 20px; box-shadow: var(--shadow); min-width: 300px;
+}
+.nav-search svg { width: 26px; height: 26px; color: var(--text); }
+.map-btn {
+  position: absolute; right: 16px; top: 16px; width: 60px; height: 60px; border-radius: 14px;
+  display: grid; place-items: center; background: var(--panel); box-shadow: var(--shadow);
+}
+.map-btn svg { width: 28px; height: 28px; }
+.map-btn.off { color: var(--accent); }
+.map-attrib { position: absolute; right: 14px; top: 84px; font-size: 10px; color: var(--dim); opacity: .8; }
+
+/* Lebegő lejátszó a térkép alján */
+.player {
+  position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 16px 18px 20px; border-radius: 18px;
+  background: var(--panel); box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 76px 1fr auto; gap: 18px; align-items: center;
+}
+.m-art { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; background: var(--panel-2); }
+.m-art:not([src]) { visibility: hidden; }
+.m-info { min-width: 0; }
+.m-title { font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-artist { font-size: 18px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-source { font-size: 13px; color: var(--dim); margin-top: 6px; }
+.m-controls { display: flex; align-items: center; gap: 6px; }
+.mbtn { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; }
+.mbtn svg { width: 30px; height: 30px; }
+.mbtn.play svg { width: 38px; height: 38px; }
+.mbtn:active { background: var(--panel-2); }
+.player:not(.playing) .i-pause, .player.playing .i-play { display: none; }
+.m-progress { position: absolute; left: 18px; right: 18px; bottom: 9px; height: 3px; border-radius: 2px; background: var(--panel-3); overflow: hidden; }
+#m-bar { height: 100%; width: 0; background: var(--text); transition: width .9s linear; }
+.m-access { grid-column: 1 / -1; padding: 12px; border-radius: 12px; background: var(--panel-2); color: var(--accent); font-size: 16px; }
+
+/* --- Alsó sáv ----------------------------------------------------------------------- */
+.bottombar { display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.bb { width: 78px; height: 74px; border-radius: 14px; display: grid; place-items: center; color: var(--text); transition: transform .12s var(--ease); }
+.bb svg { width: 36px; height: 36px; stroke-width: 1.7; }
+.bb:active { background: var(--panel-2); transform: scale(.94); }
+.bb.car svg { width: 42px; height: 42px; }
+.bb.locked { opacity: .3; }
+.bb-apps { display: flex; gap: 6px; }
+.vol { display: flex; align-items: center; gap: 2px; }
+.bb.sm { width: 50px; }
+.bb.sm svg { width: 28px; height: 28px; }
+.vol-ic { width: 32px; height: 32px; color: var(--muted); }
+
+/* --- Panelek ---------------------------------------------------------------------- */
+.sheet { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgba(0,0,0,.45); animation: fade .2s ease-out; }
+.sheet[hidden] { display: none; }
+@keyframes fade { from { opacity: 0; } }
+.sheet-body {
+  width: 100%; padding: 12px 26px 26px; display: flex; flex-direction: column; gap: 14px; max-height: 92%;
+  background: var(--panel); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.4);
+  animation: up .26s var(--ease);
+}
+.sheet.full .sheet-body { height: 92%; }
+@keyframes up { from { transform: translateY(50px); opacity: 0; } }
+.grabber { width: 48px; height: 5px; border-radius: 3px; background: var(--panel-3); align-self: center; margin-bottom: 4px; }
+.sheet h2 { margin: 0; font-size: 30px; font-weight: 500; }
+.sheet h3 { margin: 6px 0 0; font-size: 15px; color: var(--muted); font-weight: 500; }
+.field-wrap { position: relative; }
+.field-wrap svg { position: absolute; left: 20px; top: 50%; width: 26px; height: 26px; transform: translateY(-50%); color: var(--muted); }
+.field {
+  width: 100%; font: inherit; font-size: 24px; padding: 20px 20px 20px 60px; border-radius: 14px;
+  border: 2px solid transparent; background: var(--panel-2); color: var(--text); outline: none;
+}
+.field:focus { border-color: var(--accent); }
+.row { display: flex; gap: 12px; }
+.row .btn { flex: 1; }
+.btn { padding: 20px; border-radius: 14px; font-size: 20px; font-weight: 500; background: var(--panel-2); }
+.btn.accent { background: var(--accent); color: var(--accent-text); }
+.btn.ghost { background: none; border: 2px dashed var(--panel-3); color: var(--muted); font-size: 17px; }
+.btn.close { margin-top: auto; background: none; color: var(--muted); }
+.btn.pill { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; font-size: 17px; }
+.btn.pill svg { width: 22px; height: 22px; }
+.btn:active { filter: brightness(.92); transform: scale(.98); }
+.favs { display: flex; flex-wrap: wrap; gap: 10px; }
+.fav { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 12px; background: var(--panel-2); font-size: 19px; }
+.fav svg { width: 22px; height: 22px; color: var(--accent); }
+.favs:empty::after { content: "Még nincs kedvenc."; color: var(--dim); font-size: 17px; }
+
+.about { display: flex; justify-content: space-between; align-items: center; color: var(--dim); font-size: 15px; padding-top: 6px; border-top: 1px solid var(--line); }
+.apps-head { display: flex; justify-content: space-between; align-items: center; }
+.app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; overflow-y: auto; align-content: start; flex: 1; min-height: 0; }
+.app { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 6px; border-radius: 16px; font-size: 16px; text-align: center; }
+.app:active { background: var(--panel-2); }
+.app img, .app .ph { width: 72px; height: 72px; border-radius: 18px; }
+.app .ph { display: grid; place-items: center; font-size: 30px; font-weight: 500; background: var(--panel-2); color: var(--accent); }
+.app span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* --- Hangasszisztens -------------------------------------------------------------- */
+.bb.mic { background: var(--accent); color: var(--accent-text, #fff); border-radius: 50%; width: 74px; }
+.bb.mic.on { animation: pulse 1.2s ease-in-out infinite; }
+.row-pills { display: flex; gap: 10px; }
+.voice { position: fixed; inset: 0; z-index: 15; display: flex; align-items: flex-end; background: linear-gradient(to top, rgba(0,0,0,.65), rgba(0,0,0,.15) 60%, transparent); animation: fade .2s ease-out; }
+.voice[hidden] { display: none; }
+.voice-card {
+  width: 100%; margin: 0 16px 116px; padding: 26px 28px 24px; border-radius: 26px; background: var(--panel);
+  box-shadow: 0 10px 50px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  animation: up .26s var(--ease);
+}
+.orb { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; position: relative; }
+.orb svg { width: 42px; height: 42px; stroke-width: 1.8; }
+.orb::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; }
+.voice[data-state="listening"] .orb::after { animation: ring 1.3s ease-out infinite; }
+.voice[data-state="thinking"] .orb { animation: think 1s ease-in-out infinite alternate; }
+.voice[data-state="speaking"] .orb { animation: pulse .7s ease-in-out infinite; }
+.voice[data-state="error"] .orb { background: #c0392b; }
+@keyframes ring { from { transform: scale(.9); opacity: .8; } to { transform: scale(1.35); opacity: 0; } }
+@keyframes think { from { filter: brightness(.75); transform: scale(.94); } to { filter: brightness(1.15); transform: scale(1); } }
+@keyframes pulse { 50% { transform: scale(1.07); } }
+.v-state { font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.v-text { font-size: 26px; min-height: 32px; color: var(--muted); }
+.v-reply { font-size: 25px; line-height: 1.35; color: var(--text); }
+.v-reply:empty, .v-text:empty { display: none; }
+.v-hint { font-size: 16px; color: var(--dim); }
+.note { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.4; }
+.v-status { font-size: 17px; color: var(--muted); }
+.v-status.ok { color: #2fb36b; }
+.toggle { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 14px; background: var(--panel-2); font-size: 19px; }
+.toggle small { color: var(--muted); font-size: 15px; }
+.toggle input { display: none; }
+.toggle .sw { flex: none; width: 58px; height: 34px; border-radius: 17px; background: var(--panel-3); position: relative; transition: background .2s; }
+.toggle .sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s var(--ease); }
+.toggle input:checked + .sw { background: var(--accent); }
+.toggle input:checked + .sw::after { transform: translateX(24px); }
+
+/* --- Egyéb ----------------------------------------------------------------------- */
+.toast {
+  position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 20;
+  background: var(--text); color: var(--bg); padding: 14px 24px; border-radius: 12px; font-size: 19px;
+  box-shadow: var(--shadow); max-width: 90%; text-align: center;
+}
+.toast[hidden] { display: none; }
+#sim-badge {
+  position: fixed; top: 4px; left: 50%; transform: translateX(-50%); z-index: 30;
+  font-size: 10px; letter-spacing: 2px; color: var(--accent); pointer-events: none;
+}
